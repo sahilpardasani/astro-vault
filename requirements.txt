@@ -1,0 +1,19 @@
+# Web Framework
+Flask
+python-dotenv
+
+# Database & Authentication
+Flask-SQLAlchemy
+Flask-Login
+
+# Security (Password Hashing)
+# Note: bcrypt is preferred for production-grade security
+flask-bcrypt
+
+# API & Geolocation
+requests
+geopy
+pytz
+
+pytest
+gunicorn

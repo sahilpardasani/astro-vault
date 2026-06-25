@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Affirmations &amp; Birth Chart</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    :root[data-theme="dark"] { 
+        --bg: #0d0d1a; 
+        --glass-bg: rgba(20, 20, 40, 0.55);
+        --glass-border: rgba(255, 255, 255, 0.08);
+        --input-bg: rgba(0, 0, 0, 0.3);
+        --accent1: #a78bfa; 
+        --accent2: #f472b6; 
+        --accent3: #34d399; 
+        --text: #e2e8f0; 
+        --muted: #94a3b8; 
+        --radius: 20px; 
+        --shadow: 0 8px 32px rgba(0,0,0,0.3); 
+    }
+    :root[data-theme="light"] { 
+        --bg: #f0f4f8; 
+        --glass-bg: rgba(255, 255, 255, 0.65);
+        --glass-border: rgba(255, 255, 255, 0.5);
+        --input-bg: rgba(255, 255, 255, 0.5);
+        --accent1: #7c3aed; 
+        --accent2: #db2777; 
+        --accent3: #059669; 
+        --text: #1e293b; 
+        --muted: #64748b; 
+        --radius: 20px; 
+        --shadow: 0 8px 32px rgba(31, 38, 135, 0.1); 
+    }
+
+    body { 
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: var(--bg); 
+        color: var(--text); 
+        min-height: 100vh; 
+        transition: background 0.3s, color 0.3s; 
+        overflow-x: hidden;
+    }
+
+    .blob { position: fixed; border-radius: 50%; filter: blur(120px); z-index: -1; opacity: 0.5; animation: float 20s infinite ease-in-out alternate; pointer-events: none;}
+    .blob1 { width: 600px; height: 600px; background: var(--accent1); top: -20%; left: -10%; }
+    .blob2 { width: 500px; height: 500px; background: var(--accent2); bottom: -20%; right: -10%; animation-delay: -5s;}
+    @keyframes float {
+        0% { transform: translate(0, 0) scale(1); }
+        50% { transform: translate(100px, 50px) scale(1.1); }
+        100% { transform: translate(-50px, 100px) scale(0.9); }
+    }
+
+    header { text-align: center; padding: 2.5rem 1rem 0; position: relative; z-index: 1;}
+    header h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 700; background: linear-gradient(135deg, var(--accent1), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; letter-spacing: -1px;}
+    header p { color: var(--muted); margin-top: .5rem; font-size: .95rem; }
+    .header-btns { position: absolute; top: 1rem; right: 1rem; display: flex; gap: 10px; }
+    
+    .nav-btn { 
+        color: var(--text); text-decoration: none; font-size: 0.75rem; 
+        border: 1px solid var(--glass-border); padding: 6px 15px; border-radius: 50px; 
+        background: var(--glass-bg); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+        cursor: pointer; display: flex; align-items: center; gap: 5px; transition: all 0.2s;
+    }
+    .nav-btn:hover { border-color: var(--accent1); }
+    
+    .tab-bar { display: flex; justify-content: center; gap: .75rem; margin: 2rem auto 0; max-width: 480px; padding: 0 1rem; flex-wrap: wrap; position: relative; z-index: 1;}
+    .tab-btn { 
+        flex: 1; padding: .75rem 1.25rem; border-radius: 50px; 
+        border: 1px solid var(--glass-border); background: var(--glass-bg); 
+        backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        color: var(--muted); font-size: .95rem; font-weight: 600; cursor: pointer; transition: all .2s; 
+    }
+    .tab-btn.active { background: linear-gradient(135deg, var(--accent1), var(--accent2)); border-color: transparent; color: #fff; box-shadow: 0 4px 15px rgba(167, 139, 250, 0.4);}
+    
+    main { max-width: 820px; margin: 2rem auto 4rem; padding: 0 1rem; position: relative; z-index: 1;}
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    
+    .card, .result-box, .sign-badge { 
+        background: var(--glass-bg); 
+        backdrop-filter: blur(25px); 
+        -webkit-backdrop-filter: blur(25px);
+        border: 1px solid var(--glass-border); 
+        border-radius: var(--radius); 
+        box-shadow: var(--shadow); 
+    }
+    
+    .card { padding: 2rem; }
+    .result-box { margin-top: 1.75rem; padding: 1.75rem; display: none; }
+    .result-box.visible { display: block; }
+    
+    .form-grid { display: grid; gap: 1.25rem; }
+    .form-row { display: grid; gap: 1.25rem; grid-template-columns: 1fr 1fr; }
+    @media (max-width: 560px) { .form-row { grid-template-columns: 1fr; } }
+    label { display: block; font-size: .82rem; font-weight: 600; color: var(--muted); text-transform: uppercase; margin-bottom: .4rem; letter-spacing: 0.5px;}
+    
+    input, select { 
+        width: 100%; 
+        background: var(--input-bg); 
+        border: 1px solid var(--glass-border); 
+        border-radius: 12px; 
+        color: var(--text); 
+        padding: .8rem 1rem; 
+        outline: none; 
+        transition: border 0.3s;
+    }
+    input:focus, select:focus { border-color: var(--accent1); }
+    
+    .btn { display: inline-flex; align-items: center; gap: .5rem; padding: .85rem 2rem; border-radius: 50px; border: none; font-size: 1rem; font-weight: 700; cursor: pointer; transition: all .2s; justify-content: center;}
+    .btn-primary { background: linear-gradient(135deg, var(--accent1), var(--accent2)); color: #fff; box-shadow: 0 4px 20px rgba(167,139,250,.3); }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 25px rgba(167,139,250,.5);}
+    .btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none;}
+    
+    .big-three { display: flex; gap: .75rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .sign-badge { flex: 1; min-width: 130px; padding: .9rem 1rem; text-align: center; }
+    .sign-badge.sun .sign-name { color: #fbbf24; }
+    .sign-badge.moon .sign-name { color: #60a5fa; }
+    .sign-badge.asc .sign-name { color: var(--accent2); }
+    
+    .planets-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    .planets-table th { text-align: left; padding: .5rem; color: var(--muted); border-bottom: 1px solid var(--glass-border); }
+    .planets-table td { padding: .55rem; border-bottom: 1px solid var(--glass-border); }
+    
+    .error-msg { background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.3); color: #fca5a5; border-radius: 12px; padding: .9rem; margin-top: 1rem; display: none; }
+    .error-msg.visible { display: block; }
+    
+    .spinner { width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; display: inline-block; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    
+    .cat-chip { display:inline-flex; padding:.4rem .9rem; border-radius:50px; cursor:pointer; border:1px solid var(--glass-border); background:var(--input-bg); color:var(--muted); margin-right: 5px; margin-bottom: 5px; backdrop-filter: blur(10px); transition: 0.2s;}
+    .cat-chip.on { border-color:var(--accent1); background:rgba(167,139,250,.2); color:var(--accent1); }
+    
+    #history-container::-webkit-scrollbar, #am-history-container::-webkit-scrollbar { height: 4px; }
+    #history-container::-webkit-scrollbar-thumb, #am-history-container::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 10px; }
+    
+    .chart-pill { background: var(--input-bg); border: 1px solid var(--glass-border); color: var(--muted); padding: 6px 14px; border-radius: 50px; font-size: 0.8rem; cursor: pointer; transition: 0.2s; backdrop-filter: blur(10px);}
+    .chart-pill.active { background: rgba(167,139,250,0.2); border-color: var(--accent1); color: var(--accent1); font-weight: bold; }
+    select.chart-pill { outline: none; appearance: none; -webkit-appearance: none; padding-right: 30px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7' /%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; background-size: 12px; }
+    
+    #am-map-container svg { width: 100%; height: auto; border-radius: 12px; }
+  </style>
+</head>
+<body>
+
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+
+<header>
+  <div class="header-btns">
+    <button class="nav-btn" onclick="toggleTheme()" id="theme-btn">🌙 Dark</button>
+    <button class="nav-btn" onclick="clearUserData()">🧹 Clear Data</button>
+    <a href="/logout" class="nav-btn">🚪 Logout</a>
+  </div>
+  <h1>✨ Affirmations &amp; Birth Chart</h1>
+  <p>Vedic Cosmic Companion &nbsp;·&nbsp; Discover your blueprint</p>
+</header>
+
+<div class="tab-bar">
+  <button class="tab-btn active" data-tab="affirmations">💫 Affirmations</button>
+  <button class="tab-btn" data-tab="birthchart">🌟 Birth Chart</button>
+  <button class="tab-btn" data-tab="astromap">🗺️ Astro Map</button>
+</div>
+
+<main>
+  <div id="affirmations" class="tab-panel active">
+    <div class="card">
+      <label>Choose your themes</label>
+      <div id="af-categories" style="margin-bottom:1rem"></div>
+      <label>How many? <span id="af-count-val">10</span></label>
+      <input id="af-count" type="range" min="3" max="30" value="10" oninput="document.getElementById('af-count-val').textContent=this.value" style="width:100%; margin-bottom:1.5rem">
+      <button class="btn btn-primary" onclick="generateAffirmations()">✨ Get Affirmations</button>
+      <div class="result-box" id="af-result"><div id="af-output"></div></div>
+    </div>
+  </div>
+
+  <div id="birthchart" class="tab-panel">
+    <div class="card">
+      <div id="history-section" style="margin-bottom: 2rem; display:none;">
+          <label style="margin-bottom: 0.8rem; display: block;">Your Past Blueprints</label>
+          <div id="history-container" style="display: flex; gap: 12px; overflow-x: auto; padding-bottom: 10px;"></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <div><label for="bc-name">Full Name</label><input id="bc-name" type="text" placeholder="Your name" /></div>
+          <div><label for="bc-city">Birth City</label><input id="bc-city" type="text" placeholder="e.g. Mumbai" /></div>
+        </div>
+        <div class="form-row">
+          <div><label for="bc-date">Birth Date</label><input id="bc-date" type="date" /></div>
+          <div><label for="bc-time">Birth Time</label><input id="bc-time" type="time" value="12:00" /></div>
+        </div>
+        <div class="form-row">
+          <div style="grid-column: 1 / -1;">
+            <label for="bc-timezone">Timezone</label>
+            <select id="bc-timezone">
+                <option value="Asia/Kolkata" selected>India (IST) - GMT+5:30</option>
+                <option value="UTC">UTC / GMT</option>
+                <option value="America/New_York">Eastern Time (US) - GMT-5</option>
+                <option value="America/Los_Angeles">Pacific Time (US) - GMT-8</option>
+                <option value="Europe/London">London (GMT/BST)</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="bc-submit" onclick="generateBirthChart()">🔮 Calculate Chart</button>
+      </div>
+      <div class="error-msg" id="bc-error"></div>
+      <div class="result-box" id="bc-result">
+        <div class="big-three" id="bc-big-three"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
+            <p style="color:var(--accent1); font-weight:bold; font-size:0.9rem; margin:0;">🪐 PLANETARY PLACEMENTS</p>
+            <div style="display:flex; gap:5px; background:var(--input-bg); padding:4px; border-radius:50px; border:1px solid var(--glass-border); flex-wrap: wrap;">
+                <select class="chart-pill active" id="rasi-selector" onchange="renderTable(this.value)">
+                    <option value="d1">D-1 Rasi</option>
+                    <option value="d2">D-2 Hora (Wealth)</option>
+                    <option value="d3">D-3 Dreshkan (Siblings)</option> 
+                    <option value="d6">D-6 Shashtamsa (Health & Obstacles)</option>
+                    <option value="d7">D-7 Saptamsa (Progeny)</option>
+                    <option value="d9">D-9 Navamsha (Marriage)</option>
+                    <option value="d10">D-10 Dashamsha (Career)</option>
+                    <option value="d12">D-12 Dwadashamsha (Longevity)</option>
+                    <option value="d30">D-30 Trimsamsa (Obstacles)</option>
+                    <option value="karakamsha">Karakamsha (Soul Destiny)</option>
+                </select>
+                <button class="chart-pill" id="tab-lmh" onclick="handleCategoryClick('lmh')">Mandook Hora</button>
+                <button class="chart-pill" id="tab-uma" onclick="handleCategoryClick('uma')">Uma Shambhu</button>
+                <button class="chart-pill" id="tab-jaimini" onclick="handleCategoryClick('jaimini')">Jaimini</button>
+                <button class="chart-pill" id="tab-lagnas" onclick="handleCategoryClick('lagnas')">Lagnas</button>
+                <button class="chart-pill" id="tab-bb" onclick="handleCategoryClick('bb')">Bhrighu Bindu</button>
+                <button class="chart-pill" id="tab-pof" onclick="handleCategoryClick('pof')">Part of Fortune</button>
+                <button class="chart-pill" id="tab-yogas" onclick="handleCategoryClick('yogas')">✨ Yogas</button>
+            </div>
+        </div>
+        <div id="extra-info-box"></div>
+        <div style="padding:1rem; background:var(--input-bg); border: 1px solid var(--glass-border); border-radius: 12px; margin-bottom:1.5rem;">
+          <table class="planets-table" id="bc-sorted-table">
+            <thead><tr><th>House</th><th>Planet</th><th>Sign</th><th>Degrees</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="bc-interpretation" style="margin-top:1.5rem; padding-top:1.5rem; border-top:1px solid var(--glass-border)" class="prose"></div>
+        
+        <div id="standard-note" style="font-size:0.75rem; color:var(--muted); margin-top:1rem; padding-top: 1rem; border-top: 1px solid var(--glass-border);">
+            <p style="margin-bottom: 8px;">Note: Planets are grouped by house. Multiple planets in the same house are color-coded.</p>
+            <p style="margin-bottom: 8px; color:var(--text);">
+                <strong>🔥</strong> = Combust &nbsp;|&nbsp; 
+                <strong style="color:#34d399; font-size:1.2em;">↑</strong> = Exalted &nbsp;|&nbsp; 
+                <strong style="color:#f87171; font-size:1.2em;">↓</strong> = Debilitated &nbsp;|&nbsp;
+                <strong style="color:#a78bfa; font-size:1.1em;">Ⓥ</strong> = Vargottam
+            </p>
+            <p style="font-style:italic;">Neecha Bhanga Raja Yoga: The "Cancellation" of Debilitation — check with an astrologer for this or any other raj yoga.</p>
+        </div>
+        
+        <div id="jaimini-note" style="display:none; font-size:0.75rem; color:var(--muted); margin-top:1rem; font-style:italic;"><p>Controversy on Rahu: Some practitioners include Rahu in the degree-based Karaka calculation.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="astromap" class="tab-panel">
+    <div class="card">
+        <div id="am-history-section" style="margin-bottom: 2rem; display:none;">
+            <label style="margin-bottom: 0.8rem; display: block;">Your Past Blueprints</label>
+            <div id="am-history-container" style="display: flex; gap: 12px; overflow-x: auto; padding-bottom: 10px;"></div>
+        </div>
+
+        <h2 style="font-size:1.4rem; color:var(--accent1); margin-bottom:15px;">🗺️ Astrocartography Map</h2>
+        <p style="color:var(--muted); font-size:0.9rem; margin-bottom:20px; line-height:1.5;">Enter your birth details below to generate a geographic map of your planetary lines.</p>
+
+        <div class="form-grid">
+            <div class="form-row">
+              <div><label>Full Name</label><input id="am-name" type="text" placeholder="Your name" /></div>
+              <div><label>Birth City</label><input id="am-city" type="text" placeholder="e.g. London" /></div>
+            </div>
+            <div class="form-row">
+              <div><label>Birth Date</label><input id="am-date" type="date" /></div>
+              <div><label>Birth Time</label><input id="am-time" type="time" value="12:00" /></div>
+            </div>
+            <button class="btn btn-primary" id="am-submit" onclick="generateAstroMap()">🌍 Generate World Map</button>
+        </div>
+        <div class="error-msg" id="am-error"></div>
+        <div class="result-box" id="am-result">
+            <div id="am-map-container" style="overflow:auto; width: 100%;"></div>
+        </div>
+
+        <div style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--glass-border);">
+            <h2 style="font-size:1.4rem; color:var(--accent1); margin-bottom:10px;">🌟 Find Optimal Locations</h2>
+            <p style="color:var(--muted); font-size:0.9rem; margin-bottom:20px; line-height:1.5;">Discover the best cities globally for your specific life goals.</p>
+            <div class="form-row" style="margin-bottom: 1rem;">
+                <div>
+                    <label>Life Area Focus</label>
+                    <select id="am-life-area">
+                        <option value="overall">Overall Harmony</option>
+                        <option value="career">Career & Growth</option>
+                        <option value="love">Love & Romance</option>
+                        <option value="finance">Financial Opportunity</option>
+                        <option value="creativity">Creative Inspiration</option>
+                        <option value="health">Health & Wellness</option>
+                        <option value="spirituality">Spiritual Growth</option>
+                        <option value="home">Home & Family</option>
+                        <option value="learning">Learning & Education</option>
+                    </select>
+                </div>
+                <div style="display:flex; align-items:flex-end;">
+                    <button class="btn btn-primary" id="am-loc-submit" onclick="generateOptimalLocations()" style="width:100%;">🔍 Find Top 5 Cities</button>
+                </div>
+            </div>
+            <div class="error-msg" id="am-loc-error"></div>
+            <div class="result-box" id="am-loc-result"></div>
+        </div>
+
+        <div style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--glass-border);">
+            <h2 style="font-size:1.4rem; color:var(--accent1); margin-bottom:10px;">🎯 Analyze Specific Location</h2>
+            <p style="color:var(--muted); font-size:0.9rem; margin-bottom:20px; line-height:1.5;">Detailed astrological analysis for any specific city.</p>
+            <div class="form-row" style="margin-bottom: 1rem;">
+                <div>
+                    <label>Target City to Analyze</label>
+                    <input id="am-target-city" type="text" placeholder="e.g. Los Angeles" />
+                </div>
+                <div style="display:flex; align-items:flex-end;">
+                    <button class="btn btn-primary" id="am-analyze-submit" onclick="analyzeLocation()" style="width:100%;">🔍 Analyze City</button>
+                </div>
+            </div>
+            <div class="error-msg" id="am-analyze-error"></div>
+            <div class="result-box" id="am-analyze-result"></div>
+        </div>
+    </div>
+  </div>
+</main>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const isDark = root.getAttribute('data-theme') === 'dark';
+  const newTheme = isDark ? 'light' : 'dark';
+  root.setAttribute('data-theme', newTheme);
+  localStorage.setItem('theme', newTheme);
+  updateThemeButton(newTheme);
+}
+
+function updateThemeButton(theme) {
+  const btn = document.getElementById('theme-btn');
+  if(btn) btn.innerText = theme === 'dark' ? '🌙 Dark' : '☀️ Light';
+}
+
+function handleCategoryClick(type) {
+    document.getElementById('rasi-selector').selectedIndex = -1;
+    renderTable(type);
+}
+
+let currentChartData = null;
+let selectedCats = new Set();
+document.querySelectorAll('.tab-btn').forEach(btn => { 
+  btn.addEventListener('click', () => { 
+      document.querySelectorAll('.tab-btn, .tab-panel').forEach(el => el.classList.remove('active')); 
+      btn.classList.add('active'); 
+      document.getElementById(btn.dataset.tab).classList.add('active'); 
+  }); 
+});
+
+async function loadCategories() {
+  try {
+    const res = await fetch('/api/affirmations/categories');
+    const data = await res.json();
+    const container = document.getElementById('af-categories');
+    if(data.success && data.categories) {
+      Object.entries(data.categories).forEach(([key, cat]) => {
+        const chip = document.createElement('div'); chip.className = 'cat-chip on'; chip.textContent = `${cat.emoji} ${cat.label}`;
+        chip.onclick = () => { if(selectedCats.has(key)) { selectedCats.delete(key); chip.classList.remove('on'); } else { selectedCats.add(key); chip.classList.add('on'); } };
+        container.appendChild(chip); selectedCats.add(key);
+      });
+    }
+  } catch (e) {}
+}
+
+async function generateAffirmations() {
+  const res = await fetch('/api/affirmations', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ categories: [...selectedCats], count: document.getElementById('af-count').value }) });
+  const data = await res.json();
+  document.getElementById('af-output').innerHTML = data.affirmations.map(t => `<div style="margin-bottom:10px; border-left:3px solid var(--accent1); padding-left:10px">${t}</div>`).join('');
+  document.getElementById('af-result').classList.add('visible');
+}
+
+async function loadUserHistory() {
+    try {
+        const res = await fetch('/api/history');
+        const history = await res.json();
+        const list1 = document.getElementById('history-container');
+        const list2 = document.getElementById('am-history-container');
+        const sec1 = document.getElementById('history-section');
+        const sec2 = document.getElementById('am-history-section');
+
+        if (history && history.length > 0) {
+            const htmlStr = history.map(item => `<div class="sign-badge" style="min-width: 140px; border-color: var(--accent1); flex: none; cursor: pointer;" onclick="fetchChartByName('${item.name}')"><div style="font-size:0.75rem; font-weight:bold; color: var(--text)">${item.name}</div><div style="font-size:0.65rem; color:var(--accent2)">${item.sun.split(':')[0]} Sun</div></div>`).join('');
+            if(sec1 && list1) { sec1.style.display = 'block'; list1.innerHTML = htmlStr; }
+            if(sec2 && list2) { sec2.style.display = 'block'; list2.innerHTML = htmlStr; }
+        } else { 
+            if(sec1) sec1.style.display = 'none'; 
+            if(sec2) sec2.style.display = 'none'; 
+        }
+    } catch (e) {}
+}
+
+async function clearUserData() {
+    if (!confirm("⚠️ Permanent wipe?")) return;
+    try {
+        const res = await fetch('/api/clear-data', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+            currentChartData = null;
+            document.getElementById('bc-result').classList.remove('visible');
+            loadUserHistory();
+            alert("✅ Cleared.");
+        }
+    } catch (e) {}
+}
+
+async function fetchChartByName(name) {
+    try {
+        const res = await fetch(`/api/get-chart/${name}`);
+        const data = await res.json();
+        if (data.success) applyChartData(data);
+    } catch (e) {}
+}
+
+function applyChartData(data) {
+    document.getElementById('bc-name').value = data.inputs.name;
+    document.getElementById('bc-date').value = data.inputs.birth_date;
+    document.getElementById('bc-time').value = data.inputs.birth_time;
+    document.getElementById('bc-city').value = data.inputs.city;
+    document.getElementById('bc-timezone').value = data.inputs.timezone || 'Asia/Kolkata';
+    
+    document.getElementById('am-name').value = data.inputs.name;
+    document.getElementById('am-date').value = data.inputs.birth_date;
+    document.getElementById('am-time').value = data.inputs.birth_time;
+    document.getElementById('am-city').value = data.inputs.city;
+
+    currentChartData = data.data;
+    renderTable('d1');
+    document.getElementById('bc-result').classList.add('visible');
+    document.getElementById('bc-interpretation').innerHTML = data.data.interpretation;
+}
+
+async function generateAstroMap() {
+  const btn = document.getElementById('am-submit');
+  const err = document.getElementById('am-error');
+  const resBox = document.getElementById('am-result');
+  
+  const payload = { 
+    name: document.getElementById('am-name').value, 
+    birth_date: document.getElementById('am-date').value, 
+    birth_time: document.getElementById('am-time').value, 
+    city: document.getElementById('am-city').value,
+    theme: document.documentElement.getAttribute('data-theme')
+  };
+  
+  if(!payload.name || !payload.birth_date || !payload.city) {
+      err.innerText = "Please fill all required fields.";
+      err.classList.add('visible'); return;
+  }
+  
+  err.classList.remove('visible');
+  btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Generating Map...';
+  
+  try {
+    const res = await fetch('/api/astro-map', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (data.success) { 
+        document.getElementById('am-map-container').innerHTML = data.svg;
+        resBox.classList.add('visible');
+    } else { throw new Error(data.error || "Failed to fetch map."); }
+  } catch (e) { err.innerText = "Error: " + e.message; err.classList.add('visible');
+  } finally { btn.disabled = false; btn.innerHTML = '🌍 Generate World Map'; }
+}
+
+async function generateOptimalLocations() {
+  const btn = document.getElementById('am-loc-submit');
+  const err = document.getElementById('am-loc-error');
+  const resBox = document.getElementById('am-loc-result');
+  
+  const payload = { 
+    name: document.getElementById('am-name').value, 
+    birth_date: document.getElementById('am-date').value, 
+    birth_time: document.getElementById('am-time').value, 
+    city: document.getElementById('am-city').value,
+    life_area: document.getElementById('am-life-area').value
+  };
+  
+  if(!payload.name || !payload.birth_date || !payload.city) {
+      err.innerText = "Please fill your birth details above first.";
+      err.classList.add('visible'); return;
+  }
+  
+  err.classList.remove('visible');
+  btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Searching...';
+  
+  try {
+    const res = await fetch('/api/optimal-locations', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+    const data = await res.json();
+    
+    if (data.success) { 
+        const locs = data.data.locations || data.data.results || [];
+        if(locs.length === 0) {
+            resBox.innerHTML = "<p>No optimal locations found for this criteria.</p>";
+        } else {
+            resBox.innerHTML = locs.map((loc, idx) => `
+                <div style="background:var(--input-bg); border:1px solid var(--glass-border); border-radius:10px; padding:15px; margin-bottom:15px;">
+                    <h3 style="color:var(--accent1); margin-bottom:8px; font-size: 1.1rem;">
+                        #${idx + 1} ${loc.city}, ${loc.country || loc.country_code} 
+                        <span style="font-size:0.8rem; color:var(--text); float:right; background: var(--accent1); color: #fff; padding: 2px 8px; border-radius: 5px;">Score: ${loc.score || loc.total_score || 'N/A'}</span>
+                    </h3>
+                    <p style="font-size:0.85rem; color:var(--text); margin-bottom:10px; line-height: 1.5;">${loc.summary || loc.description || ''}</p>
+                    <div style="font-size:0.75rem; color:var(--muted);"><strong>Planetary Influences:</strong> ${(loc.planetary_influences || loc.influences || []).join(', ')}</div>
+                </div>
+            `).join('');
+        }
+        resBox.classList.add('visible');
+    } else { throw new Error(data.error || "Failed to fetch locations."); }
+  } catch (e) { err.innerText = "Error: " + e.message; err.classList.add('visible');
+  } finally { btn.disabled = false; btn.innerHTML = '🔍 Find Top 5 Cities'; }
+}
+
+async function analyzeLocation() {
+  const btn = document.getElementById('am-analyze-submit');
+  const err = document.getElementById('am-analyze-error');
+  const resBox = document.getElementById('am-analyze-result');
+  
+  const payload = { 
+    name: document.getElementById('am-name').value, 
+    birth_date: document.getElementById('am-date').value, 
+    birth_time: document.getElementById('am-time').value, 
+    city: document.getElementById('am-city').value,
+    target_city: document.getElementById('am-target-city').value
+  };
+  
+  if(!payload.name || !payload.birth_date || !payload.city || !payload.target_city) {
+      err.innerText = "Please ensure birth details and target city are filled.";
+      err.classList.add('visible'); return;
+  }
+  
+  err.classList.remove('visible');
+  btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Analyzing...';
+  
+  try {
+    const res = await fetch('/api/analyze-location', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+    const data = await res.json();
+    
+    if (data.success) { 
+        const analysis = data.data;
+        const ratings = analysis.life_area_ratings || {};
+        
+        let ratingsHtml = Object.entries(ratings).map(([area, score]) => `
+            <div style="flex: 1; min-width: 100px; text-align: center; background: var(--input-bg); padding: 10px; border-radius: 8px;">
+                <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--muted);">${area}</div>
+                <div style="font-size: 1.2rem; font-weight: bold; color: var(--accent2);">${score}/10</div>
+            </div>
+        `).join('');
+
+        let detailedHtml = "";
+        if (typeof analysis.detailed_analysis === 'object' && !Array.isArray(analysis.detailed_analysis)) {
+            detailedHtml = Object.entries(analysis.detailed_analysis)
+                .map(([key, text]) => `<strong style="color:var(--accent1); text-transform:capitalize;">${key}:</strong> ${text}`)
+                .join('<br><br>');
+        } else { detailedHtml = analysis.detailed_analysis || 'No detailed analysis provided.'; }
+
+        let linesHtml = "";
+        if (Array.isArray(analysis.nearby_lines) && analysis.nearby_lines.length > 0) {
+            linesHtml = analysis.nearby_lines.map(line => {
+                if (typeof line === 'object') {
+                    return `<li style="margin-bottom: 8px;">
+                        <strong style="color:var(--text);">${line.planet || ''} ${line.line || ''}</strong> 
+                        ${line.distance ? `<span style="color:var(--accent2);">(${line.distance})</span>` : ''} 
+                        <br><span style="font-size:0.8rem">${line.description || JSON.stringify(line)}</span>
+                    </li>`;
+                }
+                return `<li>${line}</li>`;
+            }).join('');
+        } else { linesHtml = "<li>No major planetary lines found in immediate vicinity.</li>"; }
+
+        resBox.innerHTML = `
+            <div style="background:var(--input-bg); border:1px solid var(--glass-border); border-radius:10px; padding:20px;">
+                <h3 style="color:var(--accent1); margin-bottom:15px; font-size: 1.3rem;">
+                    Analysis for <span style="color: var(--text);">${payload.target_city}</span>
+                    <span style="font-size:0.9rem; float:right; background: var(--accent1); color: #fff; padding: 4px 10px; border-radius: 5px;">Overall Score: ${analysis.overall_score || 'N/A'}</span>
+                </h3>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px;">${ratingsHtml}</div>
+                <h4 style="color: var(--text); margin-bottom: 5px;">Summary</h4>
+                <p style="font-size:0.9rem; color:var(--muted); line-height: 1.6; margin-bottom: 15px;">${analysis.summary || 'No summary provided.'}</p>
+                <h4 style="color: var(--text); margin-bottom: 8px;">Detailed Analysis</h4>
+                <p style="font-size:0.85rem; color:var(--muted); line-height: 1.6; margin-bottom: 15px;">${detailedHtml}</p>
+                <h4 style="color: var(--text); margin-bottom: 8px;">Nearby Planetary Lines</h4>
+                <ul style="font-size:0.85rem; color:var(--muted); padding-left: 20px;">${linesHtml}</ul>
+            </div>
+        `;
+        resBox.classList.add('visible');
+    } else { throw new Error(data.error || "Failed to analyze location."); }
+  } catch (e) { err.innerText = "Error: " + e.message; err.classList.add('visible');
+  } finally { btn.disabled = false; btn.innerHTML = '🔍 Analyze City'; }
+}
+
+async function generateBirthChart() {
+  const btn = document.getElementById('bc-submit');
+  const payload = { name: document.getElementById('bc-name').value, birth_date: document.getElementById('bc-date').value, birth_time: document.getElementById('bc-time').value, birth_city: document.getElementById('bc-city').value, timezone: document.getElementById('bc-timezone').value };
+  if(!payload.name || !payload.birth_date || !payload.birth_city) return;
+  btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Calculating...';
+
+  document.getElementById('am-name').value = payload.name;
+  document.getElementById('am-date').value = payload.birth_date;
+  document.getElementById('am-time').value = payload.birth_time;
+  document.getElementById('am-city').value = payload.birth_city;
+
+  try {
+    const res = await fetch('/api/birth-chart', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (data.success) { currentChartData = data; renderTable('d1'); document.getElementById('bc-result').classList.add('visible'); document.getElementById('bc-interpretation').innerHTML = data.interpretation; loadUserHistory(); }
+  } catch (e) {} finally { btn.disabled = false; btn.innerHTML = '🔮 Calculate Chart'; }
+}
+
+function renderTable(type) {
+    if(!currentChartData) return;
+    const rasiOptions = ['d1', 'd2', 'd3', 'd6', 'd7', 'd9', 'd10', 'd12', 'd30', 'karakamsha'];
+    document.querySelectorAll('.chart-pill').forEach(b => b.classList.remove('active'));
+    
+    const selector = document.getElementById('rasi-selector');
+    if(rasiOptions.includes(type)) {
+      selector.classList.add('active');
+      selector.value = type;
+    } else {
+      if(document.getElementById(`tab-${type}`)) document.getElementById(`tab-${type}`).classList.add('active');
+    }
+
+    const thead = document.querySelector('#bc-sorted-table thead tr');
+    const tbody = document.querySelector('#bc-sorted-table tbody');
+    document.getElementById('standard-note').style.display = (['jaimini','lagnas','bb', 'uma', 'pof', 'yogas', 'karakamsha'].includes(type)) ? 'none' : 'block';
+    document.getElementById('jaimini-note').style.display = (type === 'jaimini') ? 'block' : 'none';
+    
+    document.getElementById('extra-info-box').innerHTML = '';
+
+    let activeChart;
+    if(type === 'lmh') activeChart = currentChartData.lmh_chart;
+    else if(type === 'd2') activeChart = currentChartData.d2_chart;
+    else if(type === 'd3') activeChart = currentChartData.d3_chart;
+    else if(type === 'd6') activeChart = currentChartData.d6_chart;
+    else if(type === 'd7') activeChart = currentChartData.d7_chart;
+    else if(type === 'd9') activeChart = currentChartData.d9_chart;
+    else if(type === 'd10') activeChart = currentChartData.d10_chart;
+    else if(type === 'd12') activeChart = currentChartData.d12_chart;
+    else if(type === 'd30') activeChart = currentChartData.d30_chart;
+    else if(type === 'karakamsha') activeChart = currentChartData.karakamsha_chart;
+    else activeChart = currentChartData.chart;
+    
+    // ✨ YOGAS TAB ✨
+    if (type === 'yogas') {
+        const yogasD1 = currentChartData.yogas.d1;
+        const yogasD9 = currentChartData.yogas.d9;
+        
+        thead.innerHTML = '';
+        
+        let html = `<tr><td colspan="4" style="border: none; padding: 10px 5px;">
+            <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid #f87171; border-radius: 10px; padding: 15px; margin-bottom: 1.5rem;">
+                <p style="color: #fca5a5; font-size: 0.85rem; line-height: 1.5; margin: 0;">
+                    <strong>Disclaimer:</strong> This tool only checks basic formations in D-1 (Rasi) and D-9 (Navamsa) charts. True effects of Yogas depend on planetary degrees, combustion, aspects, and dashas. Please cross-check with an expert astrologer.
+                </p>
+            </div>
+        `;
+        
+        const renderYogaList = (title, list) => {
+            if (list.length === 0) return '';
+            let listHtml = list.map(y => `
+                <div style="background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 10px; padding: 15px; margin-bottom: 1rem;">
+                    <h4 style="color: var(--accent1); margin-bottom: 5px; font-size: 1rem;">${y.name}</h4>
+                    <p style="color: var(--muted); font-size: 0.85rem; line-height: 1.5;">${y.desc}</p>
+                </div>
+            `).join('');
+            return `<h3 style="color: var(--text); margin-bottom: 15px; font-size: 1.2rem; border-bottom: 1px solid var(--glass-border); padding-bottom: 5px;">${title}</h3>${listHtml}`;
+        };
+        
+        let d1Html = renderYogaList("D-1 (Rasi) Yogas", yogasD1) || "<p style='color:var(--muted); font-size:0.85rem; margin-bottom:1rem;'>No major Yogas detected in D-1.</p>";
+        let d9Html = renderYogaList("D-9 (Navamsa) Yogas", yogasD9) || "<p style='color:var(--muted); font-size:0.85rem; margin-bottom:1rem;'>No major Yogas detected in D-9.</p>";
+        
+        html += d1Html + `<div style="height: 20px;"></div>` + d9Html;
+        html += `</td></tr>`;
+        
+        tbody.innerHTML = html;
+        return;
+    }
+
+    if (type === 'uma') {
+        let us = currentChartData.uma_shambhu;
+        if (!us) {
+             let sunP=[], moonP=[];
+             for(let [k,v] of Object.entries(currentChartData.d2_chart.planets)) {
+                 if(k==='Lagna') continue;
+                 if(v.sign.includes('Simha')) sunP.push(k);
+                 if(v.sign.includes('Karka')) moonP.push(k);
+             }
+             us = {
+                 sun_count: sunP.length, moon_count: moonP.length,
+                 sun_planets: sunP, moon_planets: moonP,
+                 dominance: sunP.length > moonP.length ? 'Sun' : (moonP.length > sunP.length ? 'Moon' : 'Balanced')
+             };
+        }
+        
+        thead.innerHTML = '';
+        let interpretation = "";
+        if (us.dominance === 'Sun') { interpretation = "<b>Sun Hora Dominance:</b> You are a 'warrior.' You will likely have to build your resources from scratch. Your wealth is 'self-earned.'"; } 
+        else if (us.dominance === 'Moon') { interpretation = "<b>Moon Hora Dominance:</b> You are a 'nurturer.' You often find that resources flow to you more easily through family, legacy, or unexpected support."; } 
+        else { interpretation = "<b>Balanced Energies:</b> You have an equal balance of self-made and inherited/supported wealth energies."; }
+
+        tbody.innerHTML = `<tr><td colspan="4" style="border: none; padding: 10px 5px;">
+            <h3 style="color:var(--accent1); margin-bottom:10px; font-size:1.1rem;">Uma Shambhu (Shiva-Shakti) Hora</h3>
+            <div style="background: var(--input-bg); padding:15px; border-radius:10px; font-size:0.85rem; border: 1px solid var(--glass-border); margin-bottom: 1.5rem;">
+                <ul style="color:var(--muted); line-height:1.8;">
+                    <li><b>Shambhu (Sun/Leo) - Male Principle:</b> ${us.sun_count} planets <br> <span style="color:var(--accent2); font-size:0.8rem;">(${us.sun_planets.join(', ')})</span></li>
+                    <li style="margin-top: 10px;"><b>Uma (Moon/Cancer) - Female Principle:</b> ${us.moon_count} planets <br> <span style="color:var(--accent2); font-size:0.8rem;">(${us.moon_planets.join(', ')})</span></li>
+                </ul>
+            </div>
+            <p style="font-size:0.85rem; color:var(--text); line-height: 1.6;">${interpretation}</p>
+        </td></tr>`;
+        return;
+    }
+
+    if (type !== 'uma' && type !== 'yogas') {
+      document.getElementById('bc-big-three').innerHTML = `<div class="sign-badge sun"><div style="font-size:0.7rem">SUN</div><div class="sign-name">${activeChart.sun_sign.split(':')[0]}</div></div><div class="sign-badge moon"><div style="font-size:0.7rem">MOON</div><div class="sign-name">${activeChart.moon_sign.split(':')[0]}</div></div><div class="sign-badge asc"><div style="font-size:0.7rem">LAGNA</div><div class="sign-name">${activeChart.rising_sign.split(':')[0]}</div></div>`;
+    }
+    
+    if (type === 'pof') {
+        const pof = currentChartData.part_of_fortune;
+        thead.innerHTML = '';
+        tbody.innerHTML = `<tr><td colspan="4" style="border: none; padding: 10px 5px;">
+            <h3 style="color:var(--accent1); margin-bottom:10px; font-size:1.1rem;">Part of Fortune (Pars Fortunae)</h3>
+            <div style="background: var(--input-bg); padding:15px; border-radius:10px; font-size:0.85rem; border: 1px solid var(--glass-border); margin-bottom: 1.5rem;">
+                <ul style="color:var(--muted); line-height:1.8;">
+                    <li>Sign: <b>${pof.sign}</b></li>
+                    <li>Degree: <b>${pof.degree}°</b></li>
+                    <li>House: <b>House ${pof.house}</b></li>
+                    <li>Calculated via: <span style="color:var(--accent2);">${pof.birth_type}</span></li>
+                </ul>
+            </div>
+            <p style="font-size:0.85rem; color:var(--text); line-height: 1.6;">The Part of Fortune represents a point in the chart where the Ascendant, Sun, and Moon energies converge, indicating worldly success, innate gifts, and physical well-being.</p>
+        </td></tr>`;
+        return;
+    }
+
+    if (type === 'bb') {
+        const bb = currentChartData.bhrighu_bindu; thead.innerHTML = '';
+        tbody.innerHTML = `<tr><td colspan="4" style="border: none; padding: 10px 5px;">
+            <h3 style="color:var(--accent1); margin-bottom:10px; font-size:1.1rem;">Bhrighu Bindu: ${bb.sign}</h3>
+            <div style="background: var(--input-bg); padding:15px; border-radius:10px; font-size:0.85rem; border: 1px solid var(--glass-border); margin-bottom: 1.5rem;">
+                <ul style="color:var(--muted); line-height:1.8;">
+                    <li>Sign: <b>${bb.sign}</b></li>
+                    <li>Degree: <b>${bb.degree}°</b></li>
+                    <li>House: <b>House ${bb.house}</b></li>
+                </ul>
+            </div>
+        </td></tr>`;
+        return;
+    }
+    if (type === 'lagnas') {
+        const il = currentChartData.indu_lagna; const al = currentChartData.arudha_lagna; const ul = currentChartData.upapada_lagna;
+        const kl = currentChartData.karakamsha_lagna;
+        thead.innerHTML = '';
+        const klHtml = kl ? `
+            <h3 style="color:var(--accent1); font-size:1.1rem; border-top: 1px solid var(--glass-border); padding-top: 20px;">Karakamsha Lagna: ${kl.sign}</h3>
+            <div style="background: var(--input-bg); padding:10px; border-radius:10px; font-size:0.85rem; border: 1px solid var(--glass-border); margin-bottom: 1.5rem;">
+                <ul style="color:var(--muted);">
+                    <li>Atmakaraka: <b style="color:var(--accent2);">${kl.ak_planet}</b></li>
+                    <li>Karakamsha Sign (AK in D-9): <b>${kl.sign}</b></li>
+                </ul>
+                <p style="font-size:0.8rem; color:var(--muted); margin-top:8px; line-height:1.5;">The Karakamsha Lagna reveals your soul's destiny and career direction in Jaimini astrology. It is the D-9 sign of your Atmakaraka (highest-degree planet), used as the ascendant in the birth chart for deeper reading.</p>
+            </div>` : '';
+        tbody.innerHTML = `<tr><td colspan="4" style="border: none; padding: 10px 5px;"><h3 style="color:var(--accent1); font-size:1.1rem;">Indu Lagna: ${il.indu_lagna_sign}</h3><div style="background: var(--input-bg); padding:10px; border-radius:10px; font-size:0.85rem; border: 1px solid var(--glass-border); margin-bottom: 1.5rem;"><ul style="color:var(--muted);"><li>Sign: <b>${il.indu_lagna_sign}</b></li></ul></div><h3 style="color:var(--accent1); font-size:1.1rem; border-top: 1px solid var(--glass-border); padding-top: 20px;">Arudha Lagna: ${al.final_al_sign}</h3><div style="background: var(--input-bg); padding:10px; border-radius:10px; font-size:0.85rem; border: 1px solid var(--glass-border); margin-bottom: 1.5rem;"><ul style="color:var(--muted);"><li>Result: <b>${al.final_al_sign}</b> (House ${al.final_al_house})</li></ul></div><h3 style="color:var(--accent1); font-size:1.1rem; border-top: 1px solid var(--glass-border); padding-top: 20px;">Upapada Lagna (UL): ${ul.ul_sign}</h3><div style="background: var(--input-bg); padding:10px; border-radius:10px; font-size:0.85rem; border: 1px solid var(--glass-border); margin-bottom: 1.5rem;"><ul style="color:var(--muted);"><li>Result: <b>${ul.ul_sign}</b></li></ul></div>${klHtml}</td></tr>`;
+        return;
+    }
+    if (type === 'jaimini') {
+        thead.innerHTML = '<th>Karaka</th><th>Planet</th><th>Sign</th><th>Degrees</th>';
+        
+        let rows = currentChartData.jaimini_chart.map(item => `
+            <tr>
+                <td style="font-weight:bold; color:var(--accent1)">${item.karaka}</td>
+                <td><b>${item.planet}</b></td>
+                <td style="font-size:0.85rem">${item.sign.split(':')[0]}</td>
+                <td style="color:var(--muted)">${item.degree}°</td>
+            </tr>
+        `).join('');
+
+        const yk = currentChartData.yogakaraka;
+        const ykHtml = `
+            <tr style="border-top: 2px solid var(--glass-border);">
+                <td colspan="4" style="padding-top: 20px; padding-bottom: 5px;">
+                    <div style="background: rgba(167, 139, 250, 0.1); border: 1px solid var(--accent1); border-radius: 12px; padding: 12px; display: flex; align-items: center; gap: 15px;">
+                        <div style="font-size: 1.5rem;">💎</div>
+                        <div>
+                            <div style="font-size: 0.7rem; color: var(--accent1); font-weight: bold; text-transform: uppercase;">Yogakaraka</div>
+                            <div style="font-size: 1rem; font-weight: bold; color: var(--text);">
+                                ${yk !== "None" ? yk : "No single Yogakaraka for this Lagna"}
+                            </div>
+                            <div style="font-size: 0.75rem; color: var(--muted); margin-top: 4px;">
+                                A planet ruling both a Kendra (1,4,7,10) and a Trikona (1,5,9) house.
+                            </div>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        `;
+        
+        tbody.innerHTML = rows + ykHtml;
+        return;
+    }
+
+    thead.innerHTML = '<th>House</th><th>Planet</th><th>Sign</th><th>Degrees</th>';
+
+    // Show Karakamsha info banner when that chart is selected
+    if (type === 'karakamsha' && currentChartData.karakamsha_lagna) {
+        const kl = currentChartData.karakamsha_lagna;
+        document.getElementById('extra-info-box').innerHTML = `
+            <div style="background: rgba(167,139,250,0.1); border: 1px solid var(--accent1); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; font-size: 0.85rem;">
+                <div style="font-size:0.7rem; color:var(--accent1); font-weight:bold; text-transform:uppercase; margin-bottom:6px;">⚗️ Karakamsha Chart (Jaimini)</div>
+                <p style="color:var(--text); line-height:1.6; margin:0;">
+                    <strong>Atmakaraka:</strong> <span style="color:var(--accent2);">${kl.ak_planet}</span> &nbsp;·&nbsp;
+                    <strong>Karakamsha Lagna:</strong> <span style="color:var(--accent2);">${kl.sign}</span><br>
+                    <span style="color:var(--muted); font-size:0.8rem;">House numbers below are counted from ${kl.sign} as the 1st house. Use this chart to read your soul's destiny and core career direction.</span>
+                </p>
+            </div>`;
+    }
+
+    const sorted = Object.entries(activeChart.planets).sort((a, b) => a[1].house - b[1].house);
+    const colors = ['#a78bfa', '#f472b6', '#34d399', '#fbbf24', '#60a5fa', '#f87171'];
+    let cIdx = 0; const houseColors = {};
+
+    tbody.innerHTML = sorted.map(([name, info]) => {
+        const sameH = sorted.filter(p => p[1].house === info.house).length;
+        let style = ""; if (sameH > 1) { if (!houseColors[info.house]) { houseColors[info.house] = colors[cIdx % colors.length]; cIdx++; } style = `border-left: 4px solid ${houseColors[info.house]}; padding-left: 10px;`; }
+        return `<tr style="${style}"><td style="font-weight:bold; color:var(--accent1)">H${info.house}</td><td><b>${info.name || name}</b></td><td style="font-size:0.85rem">${info.sign.split(':')[0]}</td><td style="color:var(--muted)">${info.degree}°</td></tr>`;
+    }).join('');
+}
+
+window.addEventListener('DOMContentLoaded', () => { 
+  const theme = localStorage.getItem('theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+  updateThemeButton(theme);
+  loadCategories(); loadUserHistory(); fetch('/api/latest-chart').then(r => r.json()).then(d => { if(d.success) applyChartData(d); }); 
+});
+</script>
+</body>
+</html>

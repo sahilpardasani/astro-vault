@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Soul Gate | Welcome</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { 
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+        background: #0d0d1a; 
+        color: #fff; 
+        display: flex; 
+        align-items: center; 
+        justify-content: center; 
+        height: 100vh; 
+        overflow: hidden; 
+    }
+
+    .blob {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(120px);
+        z-index: 0;
+        opacity: 0.6;
+        animation: float 20s infinite ease-in-out alternate;
+    }
+    .blob1 { width: 500px; height: 500px; background: #a78bfa; top: -10%; left: -10%; }
+    .blob2 { width: 400px; height: 400px; background: #f472b6; bottom: -10%; right: -5%; animation-delay: -5s;}
+    .blob3 { width: 350px; height: 350px; background: #34d399; top: 40%; left: 40%; animation-delay: -10s;}
+
+    @keyframes float {
+        0% { transform: translate(0, 0) scale(1); }
+        50% { transform: translate(100px, 50px) scale(1.1); }
+        100% { transform: translate(-50px, 100px) scale(0.9); }
+    }
+
+    .card { 
+        position: relative;
+        z-index: 1;
+        background: rgba(30, 30, 50, 0.4); 
+        backdrop-filter: blur(25px); 
+        -webkit-backdrop-filter: blur(25px);
+        padding: 3rem 2.5rem; 
+        border-radius: 24px; 
+        border: 1px solid rgba(255, 255, 255, 0.15); 
+        width: 380px; 
+        box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); 
+        text-align: center; 
+    }
+
+    h2 { font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem; letter-spacing: -0.5px; }
+    p.subtitle { color: #cbd5e1; font-size: 0.9rem; margin-bottom: 2rem; }
+
+    .input-group { margin-bottom: 1.2rem; }
+    input { 
+        width: 100%; 
+        background: rgba(0, 0, 0, 0.2); 
+        border: 1px solid rgba(255, 255, 255, 0.1); 
+        border-radius: 12px; 
+        color: #fff; 
+        padding: 1rem; 
+        font-size: 1rem;
+        outline: none; 
+        transition: all 0.3s ease;
+    }
+    input::placeholder { color: #94a3b8; }
+    input:focus { border-color: #a78bfa; background: rgba(0, 0, 0, 0.3); box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.2); }
+
+    .btn { 
+        width: 100%; padding: 1rem; border-radius: 12px; border: none; 
+        background: #fff; color: #000; font-weight: 600; font-size: 1rem;
+        cursor: pointer; transition: transform 0.2s, background 0.2s; margin-top: 0.5rem;
+    }
+    .btn:hover { transform: translateY(-2px); background: #f1f5f9; }
+
+    .toggle { font-size: 0.85rem; color: #cbd5e1; margin-top: 1.5rem; cursor: pointer; transition: color 0.2s; }
+    .toggle:hover { color: #fff; }
+    
+    .forgot-link { display: block; text-align: right; font-size: 0.8rem; color: #a78bfa; margin-top: -0.8rem; margin-bottom: 1.5rem; cursor: pointer; }
+    .forgot-link:hover { color: #c4b5fd; text-decoration: underline; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+  <div class="blob blob3"></div>
+
+  <div class="card">
+    <h2 id="title">Welcome back</h2>
+    <p class="subtitle" id="subtitle">Enter your details to continue</p>
+
+    <div id="auth-inputs">
+        <div class="input-group"><input type="email" id="email" placeholder="Email address"></div>
+        <div class="input-group"><input type="password" id="password" placeholder="Password"></div>
+        <div class="forgot-link" id="forgot-link" onclick="setMode('forgot')">Forgot Password?</div>
+    </div>
+
+    <div id="forgot-inputs" class="hidden">
+        <div class="input-group"><input type="email" id="forgot-email" placeholder="Enter your email"></div>
+    </div>
+
+    <div id="reset-inputs" class="hidden">
+        <div class="input-group"><input type="password" id="new-password" placeholder="New Password"></div>
+        <div class="input-group"><input type="password" id="confirm-password" placeholder="Confirm Password"></div>
+    </div>
+
+    <button class="btn" id="action-btn" onclick="submitAuth()">Sign In</button>
+    <div class="toggle" id="toggleLink" onclick="toggleMode()">Don't have an account? Sign up</div>
+  </div>
+
+  <script>
+    let mode = 'login';
+    const urlParams = new URLSearchParams(window.location.search);
+    const resetToken = urlParams.get('token');
+
+    if(resetToken) setMode('reset');
+
+    function toggleMode() {
+      if (mode === 'login') setMode('register');
+      else setMode('login');
+    }
+
+    function setMode(newMode) {
+        mode = newMode;
+        
+        const title = document.getElementById('title');
+        const subtitle = document.getElementById('subtitle');
+        const authInputs = document.getElementById('auth-inputs');
+        const forgotInputs = document.getElementById('forgot-inputs');
+        const resetInputs = document.getElementById('reset-inputs');
+        const btn = document.getElementById('action-btn');
+        const toggleLink = document.getElementById('toggleLink');
+        const forgotLink = document.getElementById('forgot-link');
+
+        authInputs.classList.add('hidden');
+        forgotInputs.classList.add('hidden');
+        resetInputs.classList.add('hidden');
+        forgotLink.classList.add('hidden');
+        toggleLink.classList.remove('hidden');
+
+        if(mode === 'login') {
+            title.innerText = 'Welcome back';
+            subtitle.innerText = 'Enter your details to continue';
+            authInputs.classList.remove('hidden');
+            forgotLink.classList.remove('hidden');
+            btn.innerText = 'Sign In';
+            toggleLink.innerText = "Don't have an account? Sign up";
+        } 
+        else if (mode === 'register') {
+            title.innerText = 'Create Account';
+            subtitle.innerText = 'Start your cosmic journey';
+            authInputs.classList.remove('hidden');
+            btn.innerText = 'Sign Up';
+            toggleLink.innerText = "Already have an account? Sign in";
+        }
+        else if (mode === 'forgot') {
+            title.innerText = 'Reset Password';
+            subtitle.innerText = 'We will send you a recovery link';
+            forgotInputs.classList.remove('hidden');
+            btn.innerText = 'Send Link';
+            toggleLink.innerText = "Back to Sign In";
+            toggleLink.onclick = () => setMode('login');
+        }
+        else if (mode === 'reset') {
+            title.innerText = 'New Password';
+            subtitle.innerText = 'Create a strong new password';
+            resetInputs.classList.remove('hidden');
+            btn.innerText = 'Update Password';
+            toggleLink.innerText = "Back to Sign In";
+            toggleLink.onclick = () => { window.history.replaceState({}, document.title, "/login_page"); setMode('login'); };
+        }
+    }
+
+    async function submitAuth() {
+        const btn = document.getElementById('action-btn');
+        btn.innerText = "Processing...";
+        btn.disabled = true;
+
+        try {
+            if (mode === 'login' || mode === 'register') {
+                const e = document.getElementById('email').value.trim();
+                const p = document.getElementById('password').value;
+                if(!e || !p) throw new Error("Please fill all fields");
+                
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if(!emailRegex.test(e)) throw new Error("Not a valid email address.");
+
+                const res = await fetch('/' + mode, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ email: e, password: p }) });
+                const data = await res.json();
+                
+                if (data.success) {
+                    if (mode === 'register') { 
+                        alert("Account created! You can now log in."); 
+                        setMode('login'); 
+                    } else { window.location.href = "/"; }
+                } else alert(data.error);
+
+            } else if (mode === 'forgot') {
+                const e = document.getElementById('forgot-email').value.trim();
+                if(!e) throw new Error("Please enter your email");
+
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if(!emailRegex.test(e)) throw new Error("Not a valid email address.");
+
+                const res = await fetch('/forgot-password', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ email: e }) });
+                const data = await res.json();
+                
+                alert(data.message);
+                setMode('login'); // Automatically switches UI back to login after alert
+
+            } else if (mode === 'reset') {
+                const p1 = document.getElementById('new-password').value;
+                const p2 = document.getElementById('confirm-password').value;
+                if(!p1 || !p2) throw new Error("Please fill both password fields");
+                if(p1 !== p2) throw new Error("Passwords do not match");
+
+                const res = await fetch('/reset-password', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ token: resetToken, new_password: p1 }) });
+                const data = await res.json();
+                
+                if (data.success) {
+                    alert("Password updated successfully!");
+                    window.history.replaceState({}, document.title, "/login_page");
+                    setMode('login');
+                } else alert(data.error);
+            }
+        } catch(err) {
+            alert(err.message);
+        } finally {
+            btn.disabled = false;
+            // Ensure button text returns to what it should be for the CURRENT mode
+            if (mode === 'login') btn.innerText = 'Sign In';
+            else if (mode === 'register') btn.innerText = 'Sign Up';
+            else if (mode === 'forgot') btn.innerText = 'Send Link';
+            else if (mode === 'reset') btn.innerText = 'Update Password';
+        }
+    }
+  </script>
+</body>
+</html>
